@@ -70,6 +70,11 @@ npm ci --ignore-scripts
 npm run test:browser
 ```
 
-Browser tests use installed Chrome or `CHROME_PATH` and run offline. They verify a 12,000-row download, selection, duplicate-header repair, Unicode error positions and zero HTTP requests. [CI](.github/workflows/check.yml) checks the included Wasm and rebuilds both portable files.
+Browser tests default to installed Chrome or `CHROME_PATH`. They verify a 12,000-row download, selection, duplicate-header repair, Unicode error positions and zero HTTP requests. [CI](.github/workflows/check.yml) checks the included Wasm, rebuilds both portable files and tests in Chrome and Playwright Firefox. To run the Firefox suite locally, use the commands below. Substitute `webkit` for `firefox` in both lines to test WebKit.
+
+```sh
+./node_modules/.bin/playwright-core install firefox
+BLOOD_BROWSER=firefox npm run test:browser
+```
 
 Independent project. [MIT](LICENSE) for original code. [Anomaly's MIT license](ANOMALY-LICENSE) covers the vendored parser and linked runtime. Both notices are included in the portable files.

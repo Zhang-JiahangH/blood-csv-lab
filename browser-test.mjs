@@ -1,8 +1,26 @@
-import {chromium} from 'playwright-core';
+import {chromium,firefox,webkit} from 'playwright-core';
 import assert from 'node:assert/strict';
 import {readFile,mkdir} from 'node:fs/promises';
 
-const browser = await chromium.launch(process.env.CHROME_PATH ? {executablePath:process.env.CHROME_PATH} : {channel:'chrome'});
+const engine = process.env.BLOOD_BROWSER || 'chrome';
+
+async function launch() {
+  if (engine === 'chrome') {
+    return chromium.launch(process.env.CHROME_PATH ? {executablePath:process.env.CHROME_PATH} : {channel:'chrome'});
+  }
+  if (engine === 'firefox') return firefox.launch();
+  if (engine === 'webkit') return webkit.launch();
+  throw new Error('BLOOD_BROWSER must be chrome, firefox or webkit');
+}
+
+async function disconnect(page) {
+  // WebKit's offline mode prevents even file: navigation. Block HTTP(S) explicitly.
+  if (engine === 'webkit') await page.context().route(/^https?:/,route => route.abort('internetdisconnected'));
+  else await page.context().setOffline(true);
+}
+
+const browser = await launch();
+console.log(engine, browser.version());
 try {
   await mkdir('test-results',{recursive:true});
   const page = await browser.newPage({viewport:{width:1344,height:925},locale:'en-US'});
@@ -15,7 +33,7 @@ try {
   await page.addInitScript(() => Object.defineProperty(navigator,'clipboard',{value:{
     async writeText(value) { window.testClipboard = value; },
   }}));
-  await page.context().setOffline(true);
+  await disconnect(page);
   await page.goto(new URL('blood-csv.html',import.meta.url).href);
   const $ = s => page.locator(s);
   const wait = (state = 'ready') => $('body[data-state="' + state + '"]').waitFor();
@@ -152,7 +170,7 @@ try {
   assert.equal((await value())[1].note,'ship today');
   assert.deepEqual(errors,[]);
   assert.deepEqual(requests,[]);
-  console.log('Offline Chrome passed · 0 HTTP requests · file/drop, repair, projection, types, 12k-row download, copy, EN/中文, mobile');
+  console.log(engine, 'offline checks passed · 0 HTTP requests · file/drop, repair, projection, types, 12k-row download, copy, EN/中文, mobile');
 } finally {
   await browser.close();
 }

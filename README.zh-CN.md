@@ -45,6 +45,6 @@ npm ci --ignore-scripts
 npm run test:browser
 ```
 
-修改 Blood 后需用 0.0.28 和支持 Wasm 的 Clang、wasm-ld 重新编译，命令见 [英文说明](README.md#how-it-works)。Chrome 离线测试覆盖 12,000 行的完整下载、选列、改名、中文和表情的错误位置、移动端布局和网络请求。
+修改 Blood 后需用 0.0.28 和支持 Wasm 的 Clang、wasm-ld 重新编译，命令见 [英文说明](README.md#how-it-works)。浏览器测试覆盖 12,000 行的完整下载、选列、改名、中文和表情的错误位置、移动端布局和网络请求。默认使用 Chrome。用 `./node_modules/.bin/playwright-core install firefox` 安装测试浏览器，再执行 `BLOOD_BROWSER=firefox npm run test:browser` 可测试 Firefox。两处都改成 `webkit` 即可测试 WebKit。
 
 本项目独立维护。[原创代码使用 MIT 协议](LICENSE)。随附的 CSV 解析库及链接的 Blood 运行时使用 [Anomaly MIT 协议](ANOMALY-LICENSE)。

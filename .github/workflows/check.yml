@@ -21,3 +21,7 @@ jobs:
       - run: node --test test.mjs
       - run: node blood-csv.mjs --format jsonl --keep order_id --keep city examples/orders.csv | diff -u examples/orders.jsonl -
       - run: node browser-test.mjs
+      - name: Test the same build in Firefox
+        run: |
+          ./node_modules/.bin/playwright-core install firefox
+          BLOOD_BROWSER=firefox npm run test:browser
