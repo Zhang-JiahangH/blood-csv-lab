@@ -1,0 +1,704 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-FFigNBXYZraArx7QnWniw1jKcw/lh8yAI1Op4eb7mpM=' 'wasm-unsafe-eval'; worker-src blob:; connect-src 'none'; style-src 'unsafe-inline'; img-src data:; form-action 'none'; base-uri 'none'">
+<meta name="description" content="Convert CSV and TSV to JSON, JSON Lines or TypeScript in your browser. Select and rename columns, keep leading zeros and find errors. No uploads.">
+<title>CSV to JSON · Blood CSV Lab</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23007860'/%3E%3Cpath d='M7 8h18v16H7zM7 13h18M7 18h18M13 8v16' fill='none' stroke='white' stroke-width='1.6'/%3E%3C/svg%3E">
+<style>:root {
+  color-scheme:light;
+  --canvas:#f5f7f4;--ink:#172a24;--muted:#566761;--line:#d8e0da;
+  --green:#086e58;--mono:"SFMono-Regular",Consolas,"Liberation Mono",monospace;
+  font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
+  color:var(--ink);background:var(--canvas);
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{max-width:1288px;padding:0 44px;margin:0 auto}
+a{color:inherit;text-decoration:none}
+button,input,textarea,select{font:inherit;color:inherit;accent-color:var(--green)}
+button{border:0;padding:0;cursor:pointer;background:none;border-radius:6px}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible,pre:focus-visible{outline:3px solid #1976af;outline-offset:3px}
+button:disabled{opacity:.48;cursor:default}
+button:hover:not(:disabled),a:hover{color:var(--green)}
+header,footer,.logo,.links,.privacy,.intro,.buttons,.head,.sourceName,.tabs,.row,label,.btn,#error,#columnTools{display:flex;align-items:center}
+header,footer,.intro,.head,.row,#error,#columnTools{justify-content:space-between;gap:16px}
+header{border-bottom:1px solid var(--line);padding:20px 0}
+.logo{font-size:19px;font-weight:650;letter-spacing:-.04em;gap:10px}
+.links{gap:23px;font-size:14px;font-weight:520}
+.privacy{gap:5px;font-size:13px;color:var(--green)}
+#lang{border:1px solid #c7d4cc;padding:3px 10px;font-size:12px}
+.intro{margin:33px 0 26px}
+h1,p{margin:0}
+h1{font-size:clamp(40px,4vw,53px);line-height:1.16;letter-spacing:-.055em;font-weight:650}
+h1 span:first-child{color:#118568;font-weight:480}
+.intro p{color:var(--muted);margin-top:6px}
+.buttons{gap:10px;flex-shrink:0}
+.btn{gap:7px;justify-content:center;min-height:40px;border:1px solid #cbd5ce;border-radius:8px;box-shadow:0 1px 2px #15261f0e;background:white;font-size:14px;font-weight:560;padding:8px 15px}
+.primary{color:#fff;background:var(--green);border-color:var(--green)}
+.primary:hover:not(:disabled){color:#fff;background:#00513f}
+.panels{display:grid;gap:18px;grid-template-columns:repeat(2,minmax(0,1fr))}
+section,#fields{border:1px solid var(--line);border-radius:14px;background:white;box-shadow:0 2px 4px #16322204;min-width:0;overflow:hidden}
+section:focus-within{border-color:#87ad9f}
+.head,.row{padding:0 20px;min-height:58px;font-size:14px}
+.head{border-bottom:1px solid #e3e9e5}
+.sourceName{min-width:0;gap:10px}
+strong{font-weight:590}
+#filename{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.square{background:#edf2ee;color:#53675d;flex:none;display:grid;place-items:center;width:26px;height:26px;font:600 13px var(--mono);border-radius:6px}
+#target .square{color:#006c51;background:#dff4ea}
+.link{color:var(--muted);font-size:13px;flex-shrink:0}
+.clipboard{position:fixed;inset:auto auto 0 -10000px;width:1px;height:1px}
+.tabs{height:58px;gap:25px}
+.tabs button{font-size:14px;font-weight:580;color:var(--muted);height:100%;position:relative}
+.tabs button[aria-pressed=true]{color:var(--green)}
+.tabs button[aria-pressed=true]:after{position:absolute;content:"";height:3px;inset:auto 0 -1px;background:#138267}
+.code{height:clamp(294px,36vh,438px);overflow:hidden}
+#input,#output{display:block;width:100%;height:100%;resize:none;margin:0;border:0;border-radius:0;font:13.5px/1.8 var(--mono);tab-size:4;overflow:auto;padding:17px 20px;white-space:pre;scrollbar-width:thin}
+#input{background:white;color:#203631;outline:none}
+#input:focus-visible,#output:focus-visible{box-shadow:0 0 0 2px #86bfaf inset;outline:none}
+#input::placeholder,#output:empty:before{color:#6c7a74}
+#output{color:#55645f;background:#fafcfb}
+#output:empty:before{content:attr(data-placeholder)}
+#output .key{color:#315a9e}
+#output .value{color:#006444}
+.row{border-top:1px solid #e3e9e5;flex-wrap:wrap;min-height:60px;gap:8px;padding:10px 20px;font-size:13px}
+label{gap:7px;cursor:pointer}
+input[type=checkbox]{margin:0;width:16px;height:16px;flex:none}
+select,input[type=search],.field input[type=text]{font-size:13px;border-radius:7px;background:white;border:1px solid #d1dad4;padding:6px 8px;min-height:32px}
+select{cursor:pointer}
+#resultKind{font-size:13px;color:var(--muted)}
+.row .btn{font-size:13px;padding:6px 12px;min-height:34px}
+.meta{border-top:1px solid #e3e9e5;background:#f7faf8;padding:10px 20px;min-height:39px;font:12px/1.5 var(--mono);color:#50655a;overflow-wrap:anywhere}
+#error{margin:-8px 0 16px;padding:13px 18px;border-radius:10px;color:#883821;background:#fff0e6;border:1px solid #edc0a5;overflow-wrap:anywhere;font-size:14px}
+#error button{white-space:nowrap;font-weight:620;text-decoration:underline}
+body.dragging:after{content:"";position:fixed;inset:8px;z-index:5;border:3px dashed #087c63;border-radius:18px;background:#28967710;pointer-events:none}
+#fields{margin:18px 0 0}
+summary{cursor:pointer}
+#fields summary{padding:15px 20px;line-height:24px;font-weight:510}
+#count{color:var(--green);background:#e4f5ed;border-radius:12px;padding:3px 9px;font:12px var(--mono);margin-left:6px}
+#quality{float:right;color:var(--muted);font-weight:410;font-size:13px}
+#columnTools{font-size:13px;color:var(--muted);border-top:1px solid #e6ece8;padding:12px 20px;flex-wrap:wrap}
+#columnTools button{color:var(--green);font-weight:540}
+#columnTools button:hover{text-decoration:underline}
+#columnTools .buttons{gap:18px}
+#filter{width:155px}
+.fieldlist{max-height:272px;overflow:auto;scrollbar-width:thin}
+.field{display:grid;grid-template-columns:1fr 1.1fr minmax(80px,.4fr) minmax(102px,.45fr);gap:10px 36px;align-items:center;border-top:1px solid #edf0ee;font:13px/1.5 var(--mono);padding:8px 20px}
+.field label{min-width:0;gap:12px}
+.field label span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.field span:nth-child(n+3){text-align:right}
+.field input[type=text]{width:100%;min-width:0;font:13px/1.45 var(--mono);padding:5px 9px}
+.field input[type=text]:disabled{color:#7a8982;background:#f6f8f6}
+.field input[aria-invalid=true]{border-color:#c86535;background:#fff8f2}
+.labels{position:sticky;top:0;background:#f7faf8;font:500 11px/1.6 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:#53645b}
+.emphasis{color:var(--green);font-weight:600}
+.guide,footer{font-size:13px;color:var(--muted);padding:18px 0 24px}
+.guide summary{font-weight:520}
+#help{max-width:790px}
+#help p{margin:8px 0}
+footer{border-top:1px solid var(--line);flex-wrap:wrap}
+footer .links{font-size:13px;flex-wrap:wrap}
+@media(max-width:990px){
+  body{padding:0 24px}
+  .intro{align-items:flex-start;flex-direction:column;margin:26px 0 18px}
+  .panels{gap:12px}
+  .row,.head,.meta{padding-left:13px;padding-right:13px}
+  .field{column-gap:15px}
+  #input,#output{font-size:12.5px;padding:15px}
+}
+@media(max-width:790px){
+  body{max-width:660px;padding:0 16px}
+  .panels{grid-template-columns:1fr}
+  header{padding:16px 0;flex-wrap:wrap;gap:13px}
+  .links{gap:16px;font-size:13px}
+  .logo{font-size:17px;gap:8px}
+  .logo svg{width:27px;height:27px}
+  .head,.tabs{min-height:49px;height:49px}
+  .intro p{font-size:14px}
+  .code{height:244px}
+  .inputbox{height:186px}
+  #quality{display:block;float:none;margin:4px 0 0}
+  #fields{margin-top:12px}
+  .field{grid-template-columns:1fr 1fr;gap:6px 12px;padding:10px 14px}
+  .fieldlist{max-height:340px}
+  .field span:nth-child(n+3){font-size:11px;color:var(--muted);text-align:left}
+  .field span:nth-child(n+3):before{content:attr(data-label) "  ";color:var(--muted)}
+  .labels span:nth-child(n+3){display:none}
+  #fields summary,#columnTools{padding:12px 14px}
+  #columnTools{gap:10px}
+  #columnTools .buttons{flex-wrap:wrap;flex-shrink:1}
+  #filter{width:120px}
+}
+@media(max-width:490px){
+  header .links{width:100%}
+  .privacy{margin-right:auto}
+  h1{font-size:35px}
+  .intro{margin:22px 0 18px}
+  .tabs{gap:18px}
+  .tabs button{font-size:13px}
+  .row{font-size:12px;min-height:50px}
+  .meta{font-size:11px}
+  .btn{font-size:13px}
+  select{padding:6px 2px;max-width:91px}
+  .buttons{gap:7px}
+  #resultKind{font-size:12px}
+  .field input[type=text]{font-size:13px}
+  #quality{font-size:12px}
+}
+@media(max-width:365px){
+  h1{font-size:30px}
+  .row select{max-width:85px}
+  .options label:first-child span{display:none}
+  .row .btn{padding:6px 9px}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo"><svg width="31" height="31" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#06755f"/><path d="M7 8h18v16H7zM7 13h18M7 18h18M13 8v16" fill="none" stroke="white" stroke-width="1.7"/></svg>Blood CSV Lab</div>
+  <div class="links">
+    <span class="privacy"><svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="4" y="8" width="12" height="10" rx="2"/><path d="M6.5 8V6A3.5 3.5 0 0113.5 6V8M10 12v2"/></svg> <span data-t="private">No uploads</span></span>
+    <a href="https://github.com/Zhang-JiahangH/blood-csv-lab" rel="noreferrer">GitHub ↗</a>
+    <button id="lang" lang="zh-CN">中文</button>
+  </div>
+</header>
+<main>
+  <div class="intro">
+    <div><h1>CSV <span>→</span> <span id="headline">JSON</span></h1>
+    <p data-t="subtitle">Paste a spreadsheet or drop a file. Keep IDs, dates and leading zeros as text.</p></div>
+    <div class="buttons">
+      <button class="btn" id="example" data-t="example">Load example</button>
+      <button class="btn primary" id="open"><svg viewBox="0 0 20 20" stroke="currentColor" stroke-width="1.65" fill="none" width="17" height="17" aria-hidden="true"><path d="M2 6v10h16V6H9L7 3H2v3z"/></svg><span data-t="open">Open file</span></button>
+      <input hidden type="file" id="file" accept=".csv,.tsv,.txt,.psv,text/csv,text/tab-separated-values,text/plain">
+    </div>
+  </div>
+  <noscript>This tool requires JavaScript and WebAssembly.</noscript>
+  <div id="error" hidden role="alert"><span></span><button id="jump" data-t="jump">Show me</button></div>
+  <div class="panels">
+    <section id="source">
+      <div class="head">
+        <div class="sourceName"><span class="square">A</span><strong id="filename" dir="auto"></strong></div>
+        <button id="clear" class="link" data-t="clear">Clear</button>
+      </div>
+      <div class="code inputbox">
+        <textarea id="input" spellcheck="false" autocorrect="off" autocapitalize="off" autocomplete="off" placeholder="Paste CSV, TSV or a spreadsheet here" aria-label="Input table" wrap="off"></textarea>
+      </div>
+      <div class="row options">
+        <label><span data-t="sep">Delimiter</span>
+          <select id="sep">
+            <option value="" data-t="auto">Auto</option>
+            <option value="," data-t="comma">Comma</option>
+            <option value="tab" data-t="tab">Tab</option>
+            <option value=";" data-t="semi">Semicolon</option>
+            <option value="|" data-t="pipe">Pipe</option>
+          </select>
+        </label>
+        <label><input id="header" type="checkbox" checked><span data-t="header">First row as header</span></label>
+      </div>
+      <div class="meta" id="stats"></div>
+    </section>
+    <section id="target">
+      <div class="head">
+        <div class="tabs" role="group" aria-label="Output format">
+          <button data-format="json" id="json" aria-pressed="true">JSON</button>
+          <button data-format="jsonl" id="jsonl" aria-pressed="false">JSONL</button>
+          <button data-format="ts" id="ts" aria-pressed="false">TypeScript</button>
+        </div>
+        <span class="square">B</span>
+      </div>
+      <div class="code resultbox">
+        <pre id="output" tabindex="0" aria-label="Converted output"></pre>
+      </div>
+      <div class="row outputActions">
+        <span id="resultKind"></span>
+        <div class="buttons">
+          <button class="btn" id="copy" disabled data-t="copy">Copy</button>
+          <button class="btn primary" id="save" disabled><svg viewBox="0 0 20 20" stroke="currentColor" stroke-width="1.7" fill="none" width="16" height="16" aria-hidden="true"><path d="M10 2v11m-4-4 4 4 4-4M3 13v4h14v-4"/></svg><span data-t="download">Download</span></button>
+        </div>
+      </div>
+      <div class="meta" id="summary" aria-live="polite"></div>
+    </section>
+  </div>
+  <details id="fields" open hidden>
+    <summary><strong data-t="fields">Output columns</strong> <span id="count"></span><span id="quality"></span></summary>
+    <div id="columnTools">
+      <span data-t="select">Uncheck a column to omit it, or edit its output name.</span>
+      <div class="buttons"><input type="search" id="filter" autocomplete="off" placeholder="Find column" aria-label="Find column" hidden><button id="all" data-t="all">All</button><button id="none" data-t="none">None</button><button id="reset" data-t="reset">Reset</button></div>
+    </div>
+    <div class="fieldlist">
+      <div class="labels field"><span data-t="original">Source name</span><span data-t="rename">Output name</span><span data-t="blanks">Empty cells</span><span data-t="zeros">Leading zeros</span></div>
+      <div id="columns"></div>
+    </div>
+  </details>
+  <details class="guide"><summary data-t="limits">How files are handled</summary><div id="help"></div></details>
+</main>
+<footer>
+  <span data-t="built">Blood 0.0.28 · WebAssembly · MIT</span>
+  <div class="links"><a href="https://zhang-jiahangh.github.io/blood-web-devtools/" data-t="inspector" rel="noreferrer">Wasm inspector ↗</a>
+    <a href="https://github.com/Zhang-JiahangH/blood-csv-lab/releases/latest/download/blood-csv.html" data-t="offline" rel="noreferrer">Download offline HTML ↓</a>
+  </div>
+</footer>
+<script>// Error values are displayed with textContent in the browser.
+function explain(code, d = {}, zh = false) {
+  const line = d.line, col = d.column;
+  const location = line ? (zh ? `第 ${line} 行，第 ${col} 列。` : `Line ${line}, column ${col}. `) : '';
+  const messages = {
+    large: ['Split the input into files up to 5 MiB.','文件超过 5 MiB，请拆分后处理。'],
+    empty: ['Paste a table or choose a CSV file.','请粘贴表格或打开 CSV 文件。'],
+    separator: ['Choose a supported delimiter.','请使用受支持的分隔符。'],
+    encoding: ['Save the table as UTF-8 CSV or TSV. Binary workbooks are unsupported.','请将表格另存为 UTF-8 编码的 CSV 或 TSV，不支持二进制工作簿。'],
+    width: [`Found ${d.actual} fields, expected ${d.expected}. Check the delimiter and quotes.`,`这一行有 ${d.actual} 个字段，应有 ${d.expected} 个。请核对分隔符和引号。`],
+    unclosed: ['The opening quote has no closing quote.','缺少与起始引号对应的结束引号。'],
+    bare: ['Unexpected quote in an unquoted field. Quote the entire field and double any internal quotes.','字段中出现孤立引号。请用引号包住整个字段，并把内部的双引号写成两个。'],
+    trailing: ['Only a delimiter or a line break may follow a closing quote.','结束引号后只能接分隔符或换行符。'],
+    fields: ['A record exceeds the limit of 2,048 fields.','单条记录超过 2,048 个字段。'],
+    field: ['A single field is too large.','单个字段过长。'],
+    cells: ['The input exceeds 250,000 cells, including the header.','总计超过 25 万个单元格，含表头。'],
+    output: ['Output exceeds 16 million UTF-16 units. Deselect columns or split the input.','输出超过 1,600 万个 UTF-16 码元。请减少导出列或拆分文件。'],
+    blank: [`Column ${d.field} needs a name. Rename it below or turn off the header.`,`第 ${d.field} 列名称为空。请在下方改名，或取消首行表头。`],
+    duplicate: [`Column ${d.field} repeats “${d.key}”. Rename or deselect it below.`,`第 ${d.field} 列与“${d.key}”重名。请在下方改名或取消选中。`],
+    none: ['Select at least one output column.','请至少选择一列。'],
+    mapping: ['Columns changed. Check the selection.','列结构已经变化，请重新选择列。'],
+    format: ['Unknown output format.','无法识别输出格式。'],
+    memory: ['Wasm could not allocate memory. Try a smaller file.','Wasm 内存分配失败，请缩小文件。'],
+    worker: ['Could not start the local worker. Try a current browser with WebAssembly enabled.','无法启动本地 Worker，请使用支持 WebAssembly 的新版浏览器。'],
+    timeout: ['Conversion timed out. Try a smaller file.','转换超时，请缩小文件。'],
+    one: ['Open one file at a time.','一次请选择一份文件。'],
+    unknown: ['Conversion stopped. Check the file and try again.','转换中断，请检查文件后重试。'],
+  };
+  return location + (messages[code] || messages.unknown)[zh ? 1 : 0];
+}
+
+const workerCode = "// This module is shared by the offline worker, CLI and data tests.\nconst encoder = new TextEncoder();\nconst decoder = new TextDecoder('utf-8',{fatal:true,ignoreBOM:true});\nconst maxInput = 5 * 1024 * 1024;\nconst maxOutput = 16_000_000;\nconst separators = [',','\\t',';','|'];\n\nclass TableError extends Error {\n  constructor(code, detail = {}) {\n    super(code);\n    this.code = code;\n    this.detail = detail;\n  }\n}\n\nfunction readUtf8(bytes) {\n  if (bytes.byteLength > maxInput) throw new TableError('large');\n  let text;\n  try { text = decoder.decode(bytes); }\n  catch { throw new TableError('encoding'); }\n  if (text.includes('\\0')) throw new TableError('encoding');\n  return text;\n}\n\nfunction guessSeparator(text) {\n  text = text.replace(/^[\\r\\n]+/,'');\n  let quoted = false;\n  const counts = new Map(separators.map(c => [c,0]));\n  for (const c of text) {\n    if (c === '\"') quoted = !quoted;\n    if (quoted) continue;\n    if (c === '\\n' || c === '\\r') break;\n    if (counts.has(c)) counts.set(c, counts.get(c) + 1);\n  }\n  return [...counts].sort((a,b) => b[1] - a[1])[0][0];\n}\n\n// Blood positions are one-based UTF-8 bytes. Textarea selection uses UTF-16\n// indices. Report a human-readable column in Unicode code points as well.\nfunction position(data, line, byte) {\n  const before = decoder.decode(data.subarray(0,Math.max(0,byte - 1)));\n  const start = Math.max(before.lastIndexOf('\\n'),before.lastIndexOf('\\r')) + 1;\n  let column = 1;\n  for (const _ of before.slice(start)) column++;\n  return {line,column,byte,index:before.length};\n}\n\nfunction parseTable(module, text, {delimiter,header=true} = {}) {\n  if (text.length > maxInput) throw new TableError('large');\n  if (text.includes('\\0')) throw new TableError('encoding');\n  text = text.replace(/^\\uFEFF/,'');\n  if (!text.length) throw new TableError('empty');\n  const data = encoder.encode(text);\n  if (data.byteLength > maxInput) throw new TableError('large');\n  if (!delimiter) delimiter = guessSeparator(text);\n  if (!separators.includes(delimiter)) throw new TableError('separator');\n\n  let row = [], columns, skipped = 0;\n  const records = [];\n  const env = {\n    receive_cell(p,n) {\n      // Field slices are borrowed. Decode before returning. An allocation can\n      // invalidate any old view of memory, so obtain a fresh view per call.\n      row.push(decoder.decode(new Uint8Array(wasm.memory.buffer,p >>> 0,n >>> 0)));\n    },\n    receive_row(line,byte) {\n      const values = row;\n      row = [];\n      // The Blood parser distinguishes a physically blank line (zero fields)\n      // from explicit empty fields such as \"\" and a row of delimiters.\n      if (!values.length) { skipped++; return; }\n      if (!columns) {\n        columns = values.map((value,i) => ({\n          name:header ? value : 'col_' + (i+1), blanks:0, leadingZeros:0,\n        }));\n        if (header) return;\n      }\n      if (columns.length !== values.length) {\n        throw new TableError('width',{...position(data,line,byte),actual:values.length,expected:columns.length});\n      }\n      for (let i = 0; i < values.length; i++) {\n        if (!values[i].length) columns[i].blanks++;\n        if (/^0[0-9]+$/.test(values[i])) columns[i].leadingZeros++;\n      }\n      records.push(values);\n    },\n  };\n  // A thrown callback discards the entire instance along with its temporary\n  // allocations. No state or borrowed slices are reused across parses.\n  const wasm = new WebAssembly.Instance(module,{env}).exports;\n  wasm.__wasm_call_ctors?.();\n  const ptr = wasm.blood_alloc(data.length,16) >>> 0;\n  if (!ptr) throw new TableError('memory');\n  new Uint8Array(wasm.memory.buffer,ptr,data.length).set(data);\n  const code = wasm.convert(ptr,data.length,delimiter.charCodeAt(0));\n  wasm.blood_free(ptr,data.length);\n  if (code !== 0n) {\n    const kind = Number(code >> 56n);\n    const byte = Number(code >> 32n & 0xffffffn);\n    const line = Number(code & 0xffffffffn);\n    const reason = ['unknown','unclosed','bare','trailing','fields','field','cells','large'][kind];\n    throw new TableError(reason || 'unknown',position(data,line,byte));\n  }\n  if (!columns) throw new TableError('empty');\n  return {columns,records,delimiter,bytes:data.length,skipped};\n}\n\nfunction projection(table, mapping) {\n  if (mapping === undefined) mapping = table.columns.map(c => c.name);\n  if (!Array.isArray(mapping) || mapping.length !== table.columns.length) throw new TableError('mapping');\n  const keys = new Set(), fields = [];\n  for (const [index,name] of mapping.entries()) {\n    if (name === null) continue;\n    if (typeof name !== 'string' || !name.trim()) throw new TableError('blank',{field:index+1});\n    if (keys.has(name)) throw new TableError('duplicate',{field:index+1,key:name.slice(0,48)});\n    keys.add(name);\n    fields.push({index,name});\n  }\n  if (!fields.length) throw new TableError('none');\n  return fields;\n}\n\n// Every cell remains a string. Null is only a column selection instruction.\n// Encode keys separately to preserve even numeric-looking column order.\n// No data is assigned to object properties, including \"__proto__\".\nfunction renderTable(table, {format='json', mapping} = {}) {\n  if (!['json','jsonl','ts'].includes(format)) throw new TableError('format');\n  const fields = projection(table,mapping);\n  const parts = [];\n  let size = 0;\n  const push = part => {\n    size += part.length;\n    if (size > maxOutput) throw new TableError('output');\n    parts.push(part);\n  };\n  if (format === 'ts') {\n    push('export type Row = {\\n');\n    for (const {name} of fields) {\n      const key = JSON.stringify(name).replace(/[\\u2028\\u2029]/g,c => c === '\\u2028' ? '\\\\u2028' : '\\\\u2029');\n      push('  ' + key + ': string;\\n');\n    }\n    push('};\\n');\n  } else {\n    const pretty = format === 'json';\n    const keys = fields.map(({name}) => JSON.stringify(name) + (pretty ? ': ' : ':'));\n    if (pretty) push('[');\n    for (const [i,row] of table.records.entries()) {\n      const items = fields.map(({index},j) => keys[j] + JSON.stringify(row[index]));\n      if (pretty) push((i ? ',\\n' : '\\n') + '  {\\n    ' + items.join(',\\n    ') + '\\n  }');\n      else push((i ? '\\n' : '') + '{' + items.join(',') + '}');\n    }\n    if (pretty) push(table.records.length ? '\\n]' : ']');\n  }\n  const text = parts.join('');\n  return {text,rows:table.records.length,columns:fields.length};\n}\n\n// The DOM never receives the full record matrix. A local worker owns it until\n// the user edits or clears the source, which terminates the worker.\nlet parsed;\nself.onmessage = ({data}) => {\n  try {\n    if (data.task === 'parse') {\n      parsed = null;\n      const bytes = Uint8Array.from(atob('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DQELIAYgASAGIAFJGyIBRQ0AIAUgACAB/AoAAAsgABAOIAUPCyACDwsgAAt1AQJ+IAAgA0IgiCIFIAFCIIgiBn4gAiADfnwgBCABfnwgA0L/////D4MiAyABQv////8PgyIBfiICQiCIIAMgBn58IgNCIIh8IANC/////w+DIAUgAX58IgFCIIh8NwMIIAAgAUIghiACQv////8Pg4Q3AwALlQEBAX9BjIDAACABpyABQgJUGyECAkACQAJAAkACQAJAAkACQAJAAkACQAJAAkAgAEH/AXFBeWoODQABAgMEBQYHCAkKCwwACyACEBoACyACEBsACyACEBwACyACEB0ACyACEB4ACyACEB8ACyACECAACyACECEACyACECIACyACECMACyACECQACyACECUACyACEBAACwkAQQcgABARAAsJAEEIIAAQEQALCQBBCSAAEBEACwkAQQogABARAAsJAEELIAAQEQALCQBBDCAAEBEACwkAQQ0gABARAAsJAEEOIAAQEQALCQBBDyAAEBEACwkAQRAgABARAAsJAEERIAAQEQALCQBBEiAAEBEACzAAQQBBATYC9M9AQQAgATYC+M9AQQAgADYC/M9AQQBBADYCgNBAQQBBAjYChNBAAAswAEEAQQQ2AvTPQEEAIAE2AvjPQEEAIAA2AvzPQEEAQQA2AoDQQEEAQQI2AoTQQAALMABBAEEFNgL0z0BBAEEANgL4z0BBACAANgL8z0BBAEEANgKA0EBBAEECNgKE0EAACzAAQQBBBjYC9M9AQQAgATYC+M9AQQAgADYC/M9AQQBBADYCgNBAQQBBAjYChNBAAAs0AEEAQQk2AvTPQEEAIAA2AvjPQEEAQYHG/M0DNgL8z0BBAEEANgKA0EBBAEECNgKE0EAAC0kBAX8CQANAQQAoApDQQCIBRQ0BIAEpAwggAFQNAUEAIAEoAgA2ApDQQCABKAIQIAEpAxggASgCIBEAAAwACwtBACAANwOY0EALKQEBfwJAQQAoAsjUQCIARQ0AQQBCADcDmNBAQQBBADYCyNRAIAAQDgsLJwAQAyAAQQAoAojQQDYCACAAIAE2AiAgACACNwMYQQAgADYCiNBACx8AQQAgACgCADYCiNBAQQBBACgChNBAQX5xNgKE0EALewACQAJAIAMgBFQNACADIAR9Qg9WDQELQaXhj6IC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ACADIAQgBRA+IAYgB0Ewav0AAAAgAyAEIAUQPgJAIAYgBv1dAyD9VwMoASIKIAYgBv1dAzD9VwM4ASIL/VAgBiAG/V0DEP1XAxgBIgz9UCAGIAb9XQMA/VcDCAEiDf1Q/QwBAQEBAQEBAQEBAQEBAQEBIgn9Tv1TRQ0AIA0gCf1O/WH9ZEEQdCAMIAn9Tv1h/WRyrUIghiAKIAn9Tv1h/WRBEHQgCyAJ/U79Yf1kcq2EeiACfCEBDAULIAdBwABqIQcgAkLAAHwhAgwACwsgAiABUQ0CCyAAIAEgAiADIAQgBRBaIQEMAQsgAiEBCyAGQcACaiQAIAELEAAgACABIAIgAyAEQQ0QWwtrAQF/IwBBIGsiBiQAIAZBCGogASACIAMgBCAFEF4CQCAGKQMIIgRQDQAgBikDGCIDIAVUDQAgBikDECICIAVSDQAgACAENwMAIAAgAjcDCCAAIAM3AxAgBkEgaiQADwtB+angsAdBABApAAstACABIAMgBCAFQgFCEEKntcmwDRBXIQQgACAFNwMQIAAgBTcDCCAAIAQ3AwALFAACQCAAKQMQUA0AIAA1AgAQUgsLDQAgABBfIABBGGoQXwsLnkIBAEGAgMAAC5RCPHN0ZC5ydD4AAAAA9P///wAAAACAgICAgICAgICAgICAgICAAICAgICAgICAgICAgICAgAGAgICAgICAgICAgICAgIAAAYCAgICAgICAgICAgICAAoCAgICAgICAgICAgICAgAACgICAgICAgICAgICAgIABAoCAgICAgICAgICAgICAAAECgICAgICAgICAgICAgAOAgICAgICAgICAgICAgIAAA4CAgICAgICAgICAgICAAQOAgICAgICAgICAgICAgAABA4CAgICAgICAgICAgIACA4CAgICAgICAgICAgICAAAIDgICAgICAgICAgICAgAECA4CAgICAgICAgICAgIAAAQIDgICAgICAgICAgICABICAgICAgICAgICAgICAgAAEgICAgICAgICAgICAgIABBICAgICAgICAgICAgICAAAEEgICAgICAgICAgICAgAIEgICAgICAgICAgICAgIAAAgSAgICAgICAgICAgICAAQIEgICAgICAgICAgICAgAABAgSAgICAgICAgICAgIADBICAgICAgICAgICAgICAAAMEgICAgICAgICAgICAgAEDBICAgICAgICAgICAgIAAAQMEgICAgICAgICAgICAAgMEgICAgICAgICAgICAgAACAwSAgICAgICAgICAgIABAgMEgICAgICAgICAgICAAAECAwSAgICAgICAgICAgAWAgICAgICAgICAgICAgIAABYCAgICAgICAgICAgICAAQWAgICAgICAgICAgICAgAABBYCAgICAgICAgICAgIACBYCAgICAgICAgICAgICAAAIFgICAgICAgICAgICAgAECBYCAgICAgICAgICAgIAAAQIFgICAgICAgICAgICAAwWAgICAgICAgICAgICAgAADBYCAgICAgICAgICAgIABAwWAgICAgICAgICAgICAAAEDBYCAgICAgICAgICAgAIDBYCAgICAgICAgICAgIAAAgMFgICAgICAgICAgICAAQIDBYCAgICAgICAgICAgAABAgMFgICAgICAgICAgIAEBYCAgICAgICAgICAgICAAAQFgICAgICAgICAgICAgAEEBYCAgICAgICAgICAgIAAAQQFgICAgICAgICAgICAAgQFgICAgICAgICAgICAgAACBAWAgICAgICAgICAgIABAgQFgICAgICAgICAgICAAAECBAWAgICAgICAgICAgAMEBYCAgICAgICAgICAgIAAAwQFgICAgICAgICAgICAAQMEBYCAgICAgICAgICAgAABAwQFgICAgICAgICAgIACAwQFgICAgICAgICAgICAAAIDBAWAgICAgICAgICAgAECAwQFgICAgICAgICAgIAAAQIDBAWAgICAgICAgICABoCAgICAgICAgICAgICAgAAGgICAgICAgICAgICAgIABBoCAgICAgICAgICAgICAAAEGgICAgICAgICAgICAgAIGgICAgICAgICAgICAgIAAAgaAgICAgICAgICAgICAAQIGgICAgICAgICAgICAgAABAgaAgICAgICAgICAgIADBoCAgICAgICAgICAgICAAAMGgICAgICAgICAgICAgAEDBoCAgICAgICAgICAgIAAAQMGgICAgICAgICAgICAAgMGgICAgICAgICAgICAgAACAwaAgICAgICAgICAgIABAgMGgICAgICAgICAgICAAAECAwaAgICAgICAgICAgAQGgICAgICAgICAgICAgIAABAaAgICAgICAgICAgICAAQQGgICAgICAgICAgICAgAABBAaAgICAgICAgICAgIACBAaAgICAgICAgICAgICAAAIEBoCAgICAgICAgICAgAECBAaAgICAgICAgICAgIAAAQIEBoCAgICAgICAgICAAwQGgICAgICAgICAgICAgAADBAaAgICAgICAgICAgIABAwQGgICAgICAgICAgICAAAEDBAaAgICAgICAgICAgAIDBAaAgICAgICAgICAgIAAAgMEBoCAgICAgICAgICAAQIDBAaAgICAgICAgICAgAABAgMEBoCAgICAgICAgIAFBoCAgICAgICAgICAgICAAAUGgICAgICAgICAgICAgAEFBoCAgICAgICAgICAgIAAAQUGgICAgICAgICAgICAAgUGgICAgICAgICAgICAgAACBQaAgICAgICAgICAgIABAgUGgICAgICAgICAgICAAAECBQaAgICAgICAgICAgAMFBoCAgICAgICAgICAgIAAAwUGgICAgICAgICAgICAAQMFBoCAgICAgICAgICAgAABAwUGgICAgICAgICAgIACAwUGgICAgICAgICAgICAAAIDBQaAgICAgICAgICAgAECAwUGgICAgICAgICAgIAAAQIDBQaAgICAgICAgICABAUGgICAgICAgICAgICAgAAEBQaAgICAgICAgICAgIABBAUGgICAgICAgICAgICAAAEEBQaAgICAgICAgICAgAIEBQaAgICAgICAgICAgIAAAgQFBoCAgICAgICAgICAAQIEBQaAgICAgICAgICAgAABAgQFBoCAgICAgICAgIADBAUGgICAgICAgICAgICAAAMEBQaAgICAgICAgICAgAEDBAUGgICAgICAgICAgIAAAQMEBQaAgICAgICAgICAAgMEBQaAgICAgICAgICAgAACAwQFBoCAgICAgICAgIABAgMEBQaAgICAgICAgICAAAECAwQFBoCAgICAgICAgAeAgICAgICAgICAgICAgIAAB4CAgICAgICAgICAgICAAQeAgICAgICAgICAgICAgAABB4CAgICAgICAgICAgIACB4CAgICAgICAgICAgICAAAIHgICAgICAgICAgICAgAECB4CAgICAgICAgICAgIAAAQIHgICAgICAgICAgICAAweAgICAgICAgICAgICAgAADB4CAgICAgICAgICAgIABAweAgICAgICAgICAgICAAAEDB4CAgICAgICAgICAgAIDB4CAgICAgICAgICAgIAAAgMHgICAgICAgICAgICAAQIDB4CAgICAgICAgICAgAABAgMHgICAgICAgICAgIAEB4CAgICAgICAgICAgICAAAQHgICAgICAgICAgICAgAEEB4CAgICAgICAgICAgIAAAQQHgICAgICAgICAgICAAgQHgICAgICAgICAgICAgAACBAeAgICAgICAgICAgIABAgQHgICAgICAgICAgICAAAECBAeAgICAgICAgICAgAMEB4CAgICAgICAgICAgIAAAwQHgICAgICAgICAgICAAQMEB4CAgICAgICAgICAgAABAwQHgICAgICAgICAgIACAwQHgICAgICAgICAgICAAAIDBAeAgICAgICAgICAgAECAwQHgICAgICAgICAgIAAAQIDBAeAgICAgICAgICABQeAgICAgICAgICAgICAgAAFB4CAgICAgICAgICAgIABBQeAgICAgICAgICAgICAAAEFB4CAgICAgICAgICAgAIFB4CAgICAgICAgICAgIAAAgUHgICAgICAgICAgICAAQIFB4CAgICAgICAgICAgAABAgUHgICAgICAgICAgIADBQeAgICAgICAgICAgICAAAMFB4CAgICAgICAgICAgAEDBQeAgICAgICAgICAgIAAAQMFB4CAgICAgICAgICAAgMFB4CAgICAgICAgICAgAACAwUHgICAgICAgICAgIABAgMFB4CAgICAgICAgICAAAECAwUHgICAgICAgICAgAQFB4CAgICAgICAgICAgIAABAUHgICAgICAgICAgICAAQQFB4CAgICAgICAgICAgAABBAUHgICAgICAgICAgIACBAUHgICAgICAgICAgICAAAIEBQeAgICAgICAgICAgAECBAUHgICAgICAgICAgIAAAQIEBQeAgICAgICAgICAAwQFB4CAgICAgICAgICAgAADBAUHgICAgICAgICAgIABAwQFB4CAgICAgICAgICAAAEDBAUHgICAgICAgICAgAIDBAUHgICAgICAgICAgIAAAgMEBQeAgICAgICAgICAAQIDBAUHgICAgICAgICAgAABAgMEBQeAgICAgICAgIAGB4CAgICAgICAgICAgICAAAYHgICAgICAgICAgICAgAEGB4CAgICAgICAgICAgIAAAQYHgICAgICAgICAgICAAgYHgICAgICAgICAgICAgAACBgeAgICAgICAgICAgIABAgYHgICAgICAgICAgICAAAECBgeAgICAgICAgICAgAMGB4CAgICAgICAgICAgIAAAwYHgICAgICAgICAgICAAQMGB4CAgICAgICAgICAgAABAwYHgICAgICAgICAgIACAwYHgICAgICAgICAgICAAAIDBgeAgICAgICAgICAgAECAwYHgICAgICAgICAgIAAAQIDBgeAgICAgICAgICABAYHgICAgICAgICAgICAgAAEBgeAgICAgICAgICAgIABBAYHgICAgICAgICAgICAAAEEBgeAgICAgICAgICAgAIEBgeAgICAgICAgICAgIAAAgQGB4CAgICAgICAgICAAQIEBgeAgICAgICAgICAgAABAgQGB4CAgICAgICAgIADBAYHgICAgICAgICAgICAAAMEBgeAgICAgICAgICAgAEDBAYHgICAgICAgICAgIAAAQMEBgeAgICAgICAgICAAgMEBgeAgICAgICAgICAgAACAwQGB4CAgICAgICAgIABAgMEBgeAgICAgICAgICAAAECAwQGB4CAgICAgICAgAUGB4CAgICAgICAgICAgIAABQYHgICAgICAgICAgICAAQUGB4CAgICAgICAgICAgAABBQYHgICAgICAgICAgIACBQYHgICAgICAgICAgICAAAIFBgeAgICAgICAgICAgAECBQYHgICAgICAgICAgIAAAQIFBgeAgICAgICAgICAAwUGB4CAgICAgICAgICAgAADBQYHgICAgICAgICAgIABAwUGB4CAgICAgICAgICAAAEDBQYHgICAgICAgICAgAIDBQYHgICAgICAgICAgIAAAgMFBgeAgICAgICAgICAAQIDBQYHgICAgICAgICAgAABAgMFBgeAgICAgICAgIAEBQYHgICAgICAgICAgICAAAQFBgeAgICAgICAgICAgAEEBQYHgICAgICAgICAgIAAAQQFBgeAgICAgICAgICAAgQFBgeAgICAgICAgICAgAACBAUGB4CAgICAgICAgIABAgQFBgeAgICAgICAgICAAAECBAUGB4CAgICAgICAgAMEBQYHgICAgICAgICAgIAAAwQFBgeAgICAgICAgICAAQMEBQYHgICAgICAgICAgAABAwQFBgeAgICAgICAgIACAwQFBgeAgICAgICAgICAAAIDBAUGB4CAgICAgICAgAECAwQFBgeAgICAgICAgIAAAQIDBAUGB4CAgICAgICAAAECAwQFBgcICQoLDA0OD4AAAQIDBAUGBwgJCgsMDQ6AgAABAgMEBQYHCAkKCwwNgICAAAECAwQFBgcICQoLDICAgIAAAQIDBAUGBwgJCguAgICAgAABAgMEBQYHCAkKgICAgICAAAECAwQFBgcICYCAgICAgIAAAQIDBAUGBwiAgICAgICAgAABAgMEBQYHgICAgICAgICAAAECAwQFBoCAgICAgICAgIAAAQIDBAWAgICAgICAgICAgAABAgMEgICAgICAgICAgICAAAECA4CAgICAgICAgICAgIAAAQKAgICAgICAgICAgICAgAABgICAgICAgICAgICAgICAAICAgICAgICAgICAgICAgIAIgICAgICAgICAgICAgICACYCAgICAgICAgICAgICAgAgJgICAgICAgICAgICAgIAKgICAgICAgICAgICAgICACAqAgICAgICAgICAgICAgAkKgICAgICAgICAgICAgIAICQqAgICAgICAgICAgICAC4CAgICAgICAgICAgICAgAgLgICAgICAgICAgICAgIAJC4CAgICAgICAgICAgICACAkLgICAgICAgICAgICAgAoLgICAgICAgICAgICAgIAICguAgICAgICAgICAgICACQoLgICAgICAgICAgICAgAgJCguAgICAgICAgICAgIAMgICAgICAgICAgICAgICACAyAgICAgICAgICAgICAgAkMgICAgICAgICAgICAgIAICQyAgICAgICAgICAgICACgyAgICAgICAgICAgICAgAgKDICAgICAgICAgICAgIAJCgyAgICAgICAgICAgICACAkKDICAgICAgICAgICAgAsMgICAgICAgICAgICAgIAICwyAgICAgICAgICAgICACQsMgICAgICAgICAgICAgAgJCwyAgICAgICAgICAgIAKCwyAgICAgICAgICAgICACAoLDICAgICAgICAgICAgAkKCwyAgICAgICAgICAgIAICQoLDICAgICAgICAgICADYCAgICAgICAgICAgICAgAgNgICAgICAgICAgICAgIAJDYCAgICAgICAgICAgICACAkNgICAgICAgICAgICAgAoNgICAgICAgICAgICAgIAICg2AgICAgICAgICAgICACQoNgICAgICAgICAgICAgAgJCg2AgICAgICAgICAgIALDYCAgICAgICAgICAgICACAsNgICAgICAgICAgICAgAkLDYCAgICAgICAgICAgIAICQsNgICAgICAgICAgICACgsNgICAgICAgICAgICAgAgKCw2AgICAgICAgICAgIAJCgsNgICAgICAgICAgICACAkKCw2AgICAgICAgICAgAwNgICAgICAgICAgICAgIAIDA2AgICAgICAgICAgICACQwNgICAgICAgICAgICAgAgJDA2AgICAgICAgICAgIAKDA2AgICAgICAgICAgICACAoMDYCAgICAgICAgICAgAkKDA2AgICAgICAgICAgIAICQoMDYCAgICAgICAgICACwwNgICAgICAgICAgICAgAgLDA2AgICAgICAgICAgIAJCwwNgICAgICAgICAgICACAkLDA2AgICAgICAgICAgAoLDA2AgICAgICAgICAgIAICgsMDYCAgICAgICAgICACQoLDA2AgICAgICAgICAgAgJCgsMDYCAgICAgICAgIAOgICAgICAgICAgICAgICACA6AgICAgICAgICAgICAgAkOgICAgICAgICAgICAgIAICQ6AgICAgICAgICAgICACg6AgICAgICAgICAgICAgAgKDoCAgICAgICAgICAgIAJCg6AgICAgICAgICAgICACAkKDoCAgICAgICAgICAgAsOgICAgICAgICAgICAgIAICw6AgICAgICAgICAgICACQsOgICAgICAgICAgICAgAgJCw6AgICAgICAgICAgIAKCw6AgICAgICAgICAgICACAoLDoCAgICAgICAgICAgAkKCw6AgICAgICAgICAgIAICQoLDoCAgICAgICAgICADA6AgICAgICAgICAgICAgAgMDoCAgICAgICAgICAgIAJDA6AgICAgICAgICAgICACAkMDoCAgICAgICAgICAgAoMDoCAgICAgICAgICAgIAICgwOgICAgICAgICAgICACQoMDoCAgICAgICAgICAgAgJCgwOgICAgICAgICAgIALDA6AgICAgICAgICAgICACAsMDoCAgICAgICAgICAgAkLDA6AgICAgICAgICAgIAICQsMDoCAgICAgICAgICACgsMDoCAgICAgICAgICAgAgKCwwOgICAgICAgICAgIAJCgsMDoCAgICAgICAgICACAkKCwwOgICAgICAgICAgA0OgICAgICAgICAgICAgIAIDQ6AgICAgICAgICAgICACQ0OgICAgICAgICAgICAgAgJDQ6AgICAgICAgICAgIAKDQ6AgICAgICAgICAgICACAoNDoCAgICAgICAgICAgAkKDQ6AgICAgICAgICAgIAICQoNDoCAgICAgICAgICACw0OgICAgICAgICAgICAgAgLDQ6AgICAgICAgICAgIAJCw0OgICAgICAgICAgICACAkLDQ6AgICAgICAgICAgAoLDQ6AgICAgICAgICAgIAICgsNDoCAgICAgICAgICACQoLDQ6AgICAgICAgICAgAgJCgsNDoCAgICAgICAgIAMDQ6AgICAgICAgICAgICACAwNDoCAgICAgICAgICAgAkMDQ6AgICAgICAgICAgIAICQwNDoCAgICAgICAgICACgwNDoCAgICAgICAgICAgAgKDA0OgICAgICAgICAgIAJCgwNDoCAgICAgICAgICACAkKDA0OgICAgICAgICAgAsMDQ6AgICAgICAgICAgIAICwwNDoCAgICAgICAgICACQsMDQ6AgICAgICAgICAgAgJCwwNDoCAgICAgICAgIAKCwwNDoCAgICAgICAgICACAoLDA0OgICAgICAgICAgAkKCwwNDoCAgICAgICAgIAICQoLDA0OgICAgICAgICAD4CAgICAgICAgICAgICAgAgPgICAgICAgICAgICAgIAJD4CAgICAgICAgICAgICACAkPgICAgICAgICAgICAgAoPgICAgICAgICAgICAgIAICg+AgICAgICAgICAgICACQoPgICAgICAgICAgICAgAgJCg+AgICAgICAgICAgIALD4CAgICAgICAgICAgICACAsPgICAgICAgICAgICAgAkLD4CAgICAgICAgICAgIAICQsPgICAgICAgICAgICACgsPgICAgICAgICAgICAgAgKCw+AgICAgICAgICAgIAJCgsPgICAgICAgICAgICACAkKCw+AgICAgICAgICAgAwPgICAgICAgICAgICAgIAIDA+AgICAgICAgICAgICACQwPgICAgICAgICAgICAgAgJDA+AgICAgICAgICAgIAKDA+AgICAgICAgICAgICACAoMD4CAgICAgICAgICAgAkKDA+AgICAgICAgICAgIAICQoMD4CAgICAgICAgICACwwPgICAgICAgICAgICAgAgLDA+AgICAgICAgICAgIAJCwwPgICAgICAgICAgICACAkLDA+AgICAgICAgICAgAoLDA+AgICAgICAgICAgIAICgsMD4CAgICAgICAgICACQoLDA+AgICAgICAgICAgAgJCgsMD4CAgICAgICAgIAND4CAgICAgICAgICAgICACA0PgICAgICAgICAgICAgAkND4CAgICAgICAgICAgIAICQ0PgICAgICAgICAgICACg0PgICAgICAgICAgICAgAgKDQ+AgICAgICAgICAgIAJCg0PgICAgICAgICAgICACAkKDQ+AgICAgICAgICAgAsND4CAgICAgICAgICAgIAICw0PgICAgICAgICAgICACQsND4CAgICAgICAgICAgAgJCw0PgICAgICAgICAgIAKCw0PgICAgICAgICAgICACAoLDQ+AgICAgICAgICAgAkKCw0PgICAgICAgICAgIAICQoLDQ+AgICAgICAgICADA0PgICAgICAgICAgICAgAgMDQ+AgICAgICAgICAgIAJDA0PgICAgICAgICAgICACAkMDQ+AgICAgICAgICAgAoMDQ+AgICAgICAgICAgIAICgwND4CAgICAgICAgICACQoMDQ+AgICAgICAgICAgAgJCgwND4CAgICAgICAgIALDA0PgICAgICAgICAgICACAsMDQ+AgICAgICAgICAgAkLDA0PgICAgICAgICAgIAICQsMDQ+AgICAgICAgICACgsMDQ+AgICAgICAgICAgAgKCwwND4CAgICAgICAgIAJCgsMDQ+AgICAgICAgICACAkKCwwND4CAgICAgICAgA4PgICAgICAgICAgICAgIAIDg+AgICAgICAgICAgICACQ4PgICAgICAgICAgICAgAgJDg+AgICAgICAgICAgIAKDg+AgICAgICAgICAgICACAoOD4CAgICAgICAgICAgAkKDg+AgICAgICAgICAgIAICQoOD4CAgICAgICAgICACw4PgICAgICAgICAgICAgAgLDg+AgICAgICAgICAgIAJCw4PgICAgICAgICAgICACAkLDg+AgICAgICAgICAgAoLDg+AgICAgICAgICAgIAICgsOD4CAgICAgICAgICACQoLDg+AgICAgICAgICAgAgJCgsOD4CAgICAgICAgIAMDg+AgICAgICAgICAgICACAwOD4CAgICAgICAgICAgAkMDg+AgICAgICAgICAgIAICQwOD4CAgICAgICAgICACgwOD4CAgICAgICAgICAgAgKDA4PgICAgICAgICAgIAJCgwOD4CAgICAgICAgICACAkKDA4PgICAgICAgICAgAsMDg+AgICAgICAgICAgIAICwwOD4CAgICAgICAgICACQsMDg+AgICAgICAgICAgAgJCwwOD4CAgICAgICAgIAKCwwOD4CAgICAgICAgICACAoLDA4PgICAgICAgICAgAkKCwwOD4CAgICAgICAgIAICQoLDA4PgICAgICAgICADQ4PgICAgICAgICAgICAgAgNDg+AgICAgICAgICAgIAJDQ4PgICAgICAgICAgICACAkNDg+AgICAgICAgICAgAoNDg+AgICAgICAgICAgIAICg0OD4CAgICAgICAgICACQoNDg+AgICAgICAgICAgAgJCg0OD4CAgICAgICAgIALDQ4PgICAgICAgICAgICACAsNDg+AgICAgICAgICAgAkLDQ4PgICAgICAgICAgIAICQsNDg+AgICAgICAgICACgsNDg+AgICAgICAgICAgAgKCw0OD4CAgICAgICAgIAJCgsNDg+AgICAgICAgICACAkKCw0OD4CAgICAgICAgAwNDg+AgICAgICAgICAgIAIDA0OD4CAgICAgICAgICACQwNDg+AgICAgICAgICAgAgJDA0OD4CAgICAgICAgIAKDA0OD4CAgICAgICAgICACAoMDQ4PgICAgICAgICAgAkKDA0OD4CAgICAgICAgIAICQoMDQ4PgICAgICAgICACwwNDg+AgICAgICAgICAgAgLDA0OD4CAgICAgICAgIAJCwwNDg+AgICAgICAgICACAkLDA0OD4CAgICAgICAgAoLDA0OD4CAgICAgICAgIAICgsMDQ4PgICAgICAgICACQoLDA0OD4CAgICAgICAgAgJCgsMDQ4PgICAgICAgIA='),c => c.charCodeAt(0));\n      parsed = parseTable(new WebAssembly.Module(bytes),data.text,data.options);\n      const {columns,records,delimiter,skipped} = parsed;\n      self.postMessage({kind:'parsed',columns,rows:records.length,delimiter,bytes:parsed.bytes,skipped});\n      return;\n    }\n    if (!parsed) return;\n    const {text,rows,columns} = renderTable(parsed,data.options);\n    const mime = {json:'application/json',jsonl:'application/x-ndjson',ts:'text/plain'};\n    const blob = new Blob([text],{type:mime[data.options.format] + ';charset=utf-8'});\n    const limit = 64000;\n    const clipped = text.length > limit;\n    let preview = text;\n    if (clipped) {\n      const line = text.lastIndexOf('\\n',limit);\n      preview = text.slice(0,line > limit/2 ? line : limit) + '\\n…';\n    }\n    self.postMessage({kind:'ready',id:data.id,rows,columns,blob,preview,clipped});\n  } catch (error) {\n    const known = error instanceof TableError;\n    self.postMessage({kind:'error',id:data.id,code:known ? error.code : 'unknown',detail:known ? error.detail : {}});\n  }\n};\n";
+const $ = id => document.getElementById(id);
+const dictionary = {
+  private:['No uploads','本地处理，不上传'],
+  subtitle:['Paste a spreadsheet or drop a file. Keep IDs, dates and leading zeros as text.','粘贴表格或拖入文件。所有值都保留为字符串，编号的前导零也会保留。'],
+  example:['Load example','载入示例'],open:['Open file','打开文件'],clear:['Clear','清空'],
+  sep:['Delimiter','分隔符'],auto:['Auto','自动'],comma:['Comma','逗号'],tab:['Tab','制表符'],
+  semi:['Semicolon','分号'],pipe:['Pipe','竖线'],header:['First row as header','首行是表头'],
+  copy:['Copy','复制'],copied:['Copied','已复制'],copyFail:['Use download','请下载文件'],
+  jump:['Show me','定位问题'],download:['Download','下载'],fields:['Output columns','导出列'],
+  select:['Uncheck a column to omit it, or edit its output name.','取消勾选可忽略此列，也能直接改输出列名。'],
+  all:['All','全选'],none:['None','全不选'],reset:['Reset','重置'],original:['Source name','原列名'],
+  rename:['Output name','输出列名'],blanks:['Empty cells','空单元格'],zeros:['Leading zeros','前导零'],
+  limits:['How files are handled','处理方式与文件限制'],built:['Blood 0.0.28 · WebAssembly · MIT','Blood 0.0.28 · WebAssembly · MIT'],
+  inspector:['Wasm inspector ↗','Wasm 检查器 ↗'],offline:['Download offline HTML ↓','下载离线 HTML ↓'],
+  placeholder:['Paste CSV, TSV or a spreadsheet here','粘贴 CSV、TSV 或表格数据'],
+  input:['Input table','原始表格'],output:['Converted output','转换结果'],filter:['Find column','搜索列名'],
+  waiting:['Waiting for input','等待输入'],reading:['Reading locally…','正在本地处理…'],
+  edited:['Pasted or edited text','粘贴或编辑的文本'],blank:['Unnamed','未命名'],
+  left:['rows','条数据'],right:['columns','列'],row:['row','条数据'],column:['column','列'],
+  preview:['Preview only · Copy or download for all data','仅显示预览，复制和下载包含全部内容'],
+  json:['JSON array','JSON 数组'],jsonl:['JSON Lines','每行一个对象'],ts:['Row type','行类型'],
+  ignored:['blank lines skipped','个空行已跳过'],
+  privacy:['Processing runs in a local Web Worker. There are no upload or analytics requests. Clearing the input discards the worker and its table. Your clipboard and downloaded files remain under your control. Select only the fields you need and review the output before sharing.','数据在本地 Web Worker 中处理。没有上传或统计请求。清空后会终止 Worker 并丢弃表格，已复制或下载的内容仍由你管理。分享前请核对保留的列和内容。'],
+  caps:['Use UTF-8 CSV or TSV up to 5 MiB, 250,000 cells and 2,048 columns. The header counts toward the limit. Physically blank lines are skipped and each costs one cell. Quoted empty fields are kept. Output is capped at 16 million UTF-16 units. Export Excel workbooks to UTF-8 CSV first.','支持 UTF-8 编码，文件最大 5 MiB、25 万个单元格、每行 2,048 列。表头计入限制。物理空行会跳过，每个空行按一个单元格计数。引号内的空字段会保留。输出最多 1,600 万个 UTF-16 码元。Excel 工作簿请先导出为 UTF-8 CSV。'],
+  parsing:['Automatic detection counts unquoted separators in the first nonblank record. Choose the delimiter yourself for ambiguous data. Uploaded files preserve quoted line breaks. Editing or pasting text normalizes line breaks to LF. Blank counts refer to empty strings. Leading zeros count digit strings like 001, excluding a single 0.','自动识别依据第一条非空记录中未被引号包裹的分隔符数量。结果不准时请手动选择。上传时保留引号内的原始换行，粘贴或编辑后换行统一为 LF。空值按空字符串统计。前导零只统计 001 这类纯数字，不含单独的 0。'],
+};
+const options = new URLSearchParams(location.search);
+let zh = options.get('lang') === 'zh' || (options.get('lang') !== 'en' && navigator.language.toLowerCase().startsWith('zh'));
+const t = key => dictionary[key][zh ? 1 : 0];
+const count = n => n.toLocaleString('en-US');
+const rows = n => count(n) + ' ' + t(n === 1 ? 'row' : 'left');
+const columns = n => count(n) + ' ' + t(n === 1 ? 'column' : 'right');
+const delim = {',':'comma','\t':'tab',';':'semi','|':'pipe'};
+const mimeName = {json:'JSON',jsonl:'JSONL',ts:'TypeScript'};
+const demo = [
+  'order_id,city,item,note\n00041,Oslo,Notebook,"Linen, blue"\n00042,Kyoto,Ink,\n00043,Lima,Pen,"Gift ""A"""',
+  '订单号,城市,商品,备注\n00041,杭州,笔记本,"亚麻, 蓝色"\n00042,成都,墨水,\n00043,上海,钢笔,"礼盒""A"""',
+];
+const executable = URL.createObjectURL(new Blob([workerCode],{type:'text/javascript'}));
+let format = 'json', fileName = '', contents = '', isDemo = false;
+let worker, timer, deadline, resetCopy;
+let readId = 0, outputId = 0;
+let info = null, error = null, result = null, busy = false;
+let originalNames = [], choices = [];
+
+function describe() {
+  $('filename').textContent = fileName || (contents ? t('edited') : t('input'));
+  $('headline').textContent = mimeName[format];
+  $('resultKind').textContent = t(format);
+  for (const button of document.querySelectorAll('[data-format]')) button.setAttribute('aria-pressed',button.dataset.format === format);
+  $('stats').textContent = info ? [rows(info.rows),columns(info.columns.length),t(delim[info.delimiter]),count(info.bytes) + ' B',
+    info.skipped && count(info.skipped) + ' ' + t('ignored')].filter(Boolean).join(' · ') : busy ? t('reading') : t('waiting');
+  $('summary').textContent = result ? (result.clipped ? t('preview') :
+    [format === 'ts' ? '' : rows(result.rows),columns(result.columns),count(result.blob.size) + ' B'].filter(Boolean).join(' · ')) :
+    busy ? t('reading') : '';
+  $('fields').hidden = !info;
+  if (info) {
+    const sum = key => info.columns.reduce((s,c,i) => s + (choices[i].on ? c[key] : 0),0);
+    $('count').textContent = count(choices.filter(c => c.on).length) + ' / ' + count(choices.length);
+    $('quality').textContent = [t('blanks') + ' ' + count(sum('blanks')),t('zeros') + ' ' + count(sum('leadingZeros'))].join('  ·  ');
+  }
+  $('error').hidden = !error;
+  $('error').querySelector('span').textContent = error ? explain(error.code,error.detail,zh) : '';
+  $('jump').hidden = !(error?.detail?.field || error?.detail?.line);
+  $('copy').disabled = $('save').disabled = !result || !result.blob.size;
+  $('output').dataset.placeholder = busy ? t('reading') : error ? '' : t('output');
+  document.body.dataset.state = busy ? 'busy' : error ? 'error' : result ? 'ready' : 'empty';
+}
+function translate() {
+  document.documentElement.lang = zh ? 'zh-CN' : 'en';
+  document.title = zh ? 'CSV 转 JSON · Blood CSV Lab' : 'CSV to JSON · Blood CSV Lab';
+  $('lang').textContent = zh ? 'English' : '中文';
+  $('lang').lang = zh ? 'en' : 'zh-CN';
+  for (const n of document.querySelectorAll('[data-t]')) n.textContent = t(n.dataset.t);
+  for (const key of ['input','output','filter']) $(key).setAttribute('aria-label',t(key));
+  $('input').placeholder = t('placeholder');
+  $('filter').placeholder = t('filter');
+  $('help').replaceChildren(...['privacy','caps','parsing'].map(k => {
+    const p = document.createElement('p');
+    p.textContent = t(k);
+    return p;
+  }));
+  drawColumns();
+  describe();
+}
+
+function updateColumn(i) {
+  const row = $('columns').children[i];
+  const [enabled,name] = row.querySelectorAll('input');
+  enabled.checked = choices[i].on;
+  name.disabled = !enabled.checked;
+  if (name.value !== choices[i].name) name.value = choices[i].name;
+  name.setAttribute('aria-invalid',Boolean(error?.detail?.field === i + 1));
+}
+function filterColumns() {
+  const query = $('filter').value.toLowerCase();
+  for (const [i,row] of Array.from($('columns').children).entries()) {
+    row.hidden = query && ![originalNames[i],choices[i].name].some(s => s.toLowerCase().includes(query));
+  }
+}
+function drawColumns() {
+  $('columns').replaceChildren();
+  if (!info) return;
+  $('filter').hidden = info.columns.length < 8;
+  const list = document.createDocumentFragment();
+  for (const [i,field] of info.columns.entries()) {
+    const row = document.createElement('div');
+    row.className = 'field';
+    const label = document.createElement('label');
+    const tick = document.createElement('input');
+    tick.type = 'checkbox';
+    tick.checked = choices[i].on;
+    const title = document.createElement('span');
+    title.textContent = field.name || (t('blank') + ' ' + (i+1));
+    title.title = title.textContent;
+    label.append(tick,title);
+    const name = document.createElement('input');
+    name.type = 'text';
+    name.spellcheck = false;
+    name.autocomplete = 'off';
+    name.value = choices[i].name;
+    name.disabled = !tick.checked;
+    name.setAttribute('aria-label',t('rename') + ' ' + (i+1));
+    name.setAttribute('aria-invalid',Boolean(error?.detail?.field === i+1));
+    tick.onchange = () => { choices[i].on = tick.checked; updateColumn(i); queueRender(); };
+    name.oninput = () => { choices[i].name = name.value; queueRender(145); };
+    row.append(label,name);
+    for (const [key,text] of [['blanks','blanks'],['leadingZeros','zeros']]) {
+      const cell = document.createElement('span');
+      cell.textContent = count(field[key]);
+      cell.dataset.label = t(text);
+      if (field[key]) cell.className = 'emphasis';
+      row.append(cell);
+    }
+    list.append(row);
+  }
+  $('columns').append(list);
+  filterColumns();
+}
+function highlight(text) {
+  const out = document.createDocumentFragment();
+  let pos = 0;
+  // Only the generated preview is tokenized. User strings are always text nodes.
+  for (const match of text.matchAll(/"(?:[^"\\]|\\.)*"/g)) {
+    const n = document.createElement('span');
+    const end = match.index + match[0].length;
+    n.textContent = match[0];
+    n.className = text[end] === ':' ? 'key' : 'value';
+    out.append(text.slice(pos,match.index),n);
+    pos = end;
+  }
+  out.append(text.slice(pos));
+  $('output').replaceChildren(out);
+  $('output').scrollTo(0,0);
+}
+function resetResult() {
+  clearTimeout(resetCopy);
+  clearTimeout(timer);
+  clearTimeout(deadline);
+  outputId++;
+  result = null;
+  if (error?.detail?.field) $('columns').querySelector('[aria-invalid=true]')?.removeAttribute('aria-invalid');
+  error = null;
+  $('output').replaceChildren();
+  $('copy').textContent = t('copy');
+}
+function stop() {
+  worker?.terminate();
+  worker = null;
+  resetResult();
+  info = null;
+  busy = false;
+  $('columns').replaceChildren();
+  $('filter').value = '';
+}
+function failed(code,detail = {}) {
+  clearTimeout(deadline);
+  busy = false;
+  result = null;
+  error = {code,detail};
+  if (detail.field && info) {
+    $('fields').open = true;
+    updateColumn(detail.field-1);
+  }
+  describe();
+}
+function watch() {
+  clearTimeout(deadline);
+  deadline = setTimeout(() => { stop(); failed('timeout'); },30000);
+}
+function queueRender(delay = 0) {
+  if (!info || !worker) return describe();
+  resetResult();
+  busy = true;
+  describe();
+  timer = setTimeout(() => {
+    watch();
+    const mapping = choices.map(c => c.on ? c.name : null);
+    worker.postMessage({task:'render',id:outputId,options:{format,mapping}});
+  },delay);
+}
+function onResult({data,currentTarget}) {
+  if (currentTarget !== worker || data.id !== undefined && data.id !== outputId) return;
+  clearTimeout(deadline);
+  if (data.kind === 'error') return failed(data.code,data.detail);
+  if (data.kind === 'parsed') {
+    info = data;
+    const names = info.columns.map(c => c.name);
+    if (names.length !== originalNames.length || names.some((name,i) => originalNames[i] !== name)) {
+      choices = names.map(name => ({name,on:true}));
+      originalNames = names;
+    }
+    drawColumns();
+    return queueRender();
+  }
+  busy = false;
+  result = data;
+  highlight(data.preview);
+  describe();
+}
+function parse(delay = 0,forget = false) {
+  readId++;
+  stop();
+  if (forget || !contents) { originalNames = []; choices = []; }
+  if (!contents) return describe();
+  if (contents.length > 5 * 1024 * 1024) return failed('large');
+  busy = true;
+  describe();
+  timer = setTimeout(() => {
+    try {
+      const separator = $('sep').value;
+      worker = new Worker(executable);
+      worker.onmessage = onResult;
+      worker.onerror = event => {
+        event.preventDefault();
+        if (event.currentTarget === worker) { stop(); failed('worker'); }
+      };
+      watch();
+      worker.postMessage({task:'parse',text:contents,options:{
+        delimiter:separator === 'tab' ? '\t' : separator,header:$('header').checked,
+      }});
+    } catch { stop(); failed('worker'); }
+  },delay);
+}
+function fill(text,name,demoMode = false) {
+  isDemo = demoMode;
+  contents = text;
+  fileName = name;
+  $('input').value = text;
+  $('input').scrollTo(0,0);
+  parse(0,true);
+}
+function example() {
+  $('header').checked = true;
+  $('sep').value = '';
+  format = 'json';
+  fill(demo[zh ? 1 : 0],zh ? '示例.csv' : 'orders.csv',true);
+}
+function repairExample() {
+  // A public link selects a fixed example. No table data ever comes from the URL.
+  const data = zh ? '编号,备注\n0001,"分成\n两行"\n0002,收货"地址' :
+    'id,note\n0001,"two\nlines"\n0002,ship"today';
+  fill(data,zh ? '修复示例.csv' : 'repair.csv');
+}
+async function load(files) {
+  if (!files.length) return;
+  const file = files[0];
+  fill('',file.name);
+  const version = readId;
+  if (files.length !== 1) return failed('one');
+  if (file.size > 5 * 1024 * 1024) return failed('large');
+  busy = true;
+  describe();
+  try {
+    const data = await file.arrayBuffer();
+    if (readId !== version) return;
+    const text = new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(data);
+    if (text.includes('\0')) return failed('encoding');
+    if (!text) return failed('empty');
+    fill(text,file.name);
+  } catch { if (readId === version) failed('encoding'); }
+}
+$('input').oninput = () => {
+  fileName = '';
+  isDemo = false;
+  contents = $('input').value;
+  parse(160);
+};
+$('example').onclick = example;
+$('clear').onclick = () => { fill('',''); $('input').focus(); };
+$('open').onclick = () => $('file').click();
+$('file').onchange = () => { load(Array.from($('file').files)); $('file').value = ''; };
+$('sep').onchange = $('header').onchange = () => { if (contents) parse(); };
+$('filter').oninput = filterColumns;
+$('lang').onclick = () => {
+  zh = !zh;
+  translate();
+  if (isDemo && format === 'json' && choices.every((c,i) => c.on && c.name === originalNames[i]) &&
+    $('header').checked && !$('sep').value) example();
+};
+for (const button of document.querySelectorAll('[data-format]')) button.onclick = () => {
+  if (button.dataset.format === format) return;
+  format = button.dataset.format;
+  queueRender();
+};
+for (const id of ['all','none','reset']) $(id).onclick = () => {
+  choices.forEach((choice,i) => {
+    choice.on = id !== 'none';
+    if (id === 'reset') choice.name = originalNames[i];
+    updateColumn(i);
+  });
+  $('filter').value = '';
+  filterColumns();
+  queueRender();
+};
+$('jump').onclick = () => {
+  const {field,index} = error.detail;
+  if (field) {
+    $('fields').open = true;
+    $('filter').value = '';
+    filterColumns();
+    const name = $('columns').children[field-1].querySelector('input[type=text]');
+    name.focus();
+    name.select();
+    return;
+  }
+  const input = $('input');
+  const offset = contents.startsWith('\uFEFF') ? 1 : 0;
+  const start = contents.slice(0,index+offset).replace(/\r\n?/g,'\n').length;
+  input.focus();
+  const width = input.value.codePointAt(start) > 65535 ? 2 : 1;
+  input.setSelectionRange(start,start+width);
+  const height = parseFloat(getComputedStyle(input).lineHeight);
+  input.scrollTop = Math.max(0,height * (error.detail.line - 3));
+  input.scrollLeft = Math.max(0,(error.detail.column - 10) * parseFloat(getComputedStyle(input).fontSize) * 0.6);
+};
+$('save').onclick = () => {
+  if (!result) return;
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(result.blob);
+  const base = fileName.replace(/\.[^.]+$/,'').replace(/[\\/:*?"<>|\u0000-\u001f]/g,'_') || 'table';
+  a.download = base + (format === 'ts' ? '.d.ts' : '.' + format);
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href),30000);
+};
+$('copy').onclick = async () => {
+  if (!result) return;
+  const version = outputId;
+  const text = await result.blob.text();
+  if (version !== outputId) return;
+  let copied = false;
+  try { await navigator.clipboard.writeText(text); copied = true; }
+  catch {
+    const tmp = document.createElement('textarea');
+    tmp.className = 'clipboard';
+    tmp.value = text;
+    document.body.append(tmp);
+    tmp.select();
+    try { copied = document.execCommand('copy'); } catch { /* Use download instead. */ }
+    tmp.remove();
+  }
+  if (version !== outputId) return;
+  $('copy').textContent = t(copied ? 'copied' : 'copyFail');
+  clearTimeout(resetCopy);
+  resetCopy = setTimeout(() => $('copy').textContent = t('copy'),2300);
+};
+window.addEventListener('dragover',e => {
+  if (e.dataTransfer.types.includes('Files')) { e.preventDefault(); document.body.classList.add('dragging'); }
+});
+window.addEventListener('dragleave',e => { if (!e.relatedTarget) document.body.classList.remove('dragging'); });
+window.addEventListener('drop',e => {
+  e.preventDefault();
+  document.body.classList.remove('dragging');
+  load(Array.from(e.dataTransfer.files));
+});
+translate();
+if (options.get('example') === 'repair') repairExample();
+else example();
+</script>
+</body>
+</html>
+
+<!--
+MIT License
+
+Copyright (c) 2026 Blood CSV Lab contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions.
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+MIT License
+
+Copyright (c) 2026 Anomaly
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+-->

@@ -1,0 +1,47 @@
+namespace sheet
+
+extern service Host {
+    fn cell(data: [u8]) = "receive_cell"
+    fn row(line: u32, offset: u32) = "receive_row"
+}
+
+/// A diagnostic packs an 8-bit kind, 24-bit byte position and 32-bit line.
+/// The 5 MiB input cap keeps even a one-past-the-end position in range.
+priv fn problem(kind: u64, at: u64, line: u64) -> u64 {
+    (kind << 56) | (at << 32) | line
+}
+
+/// Parse records and borrow each field only for the duration of Host.cell.
+/// Positions are one-based, including the byte offset passed to Host.row.
+@export("convert")
+pub fn convert(data: [u8], delimiter: u8) -> u64 needs { Host } {
+    if data.len() > 5242880 { return problem(7, 1, 1) }
+    let opts = csv.Options { delimiter, strict_quotes: true, max_fields_per_row: 2048 }
+    let record = csv.OwnedRecord.new()
+    let line = 1u64
+    let offset = 0u64
+    let cells = 0u64
+    while offset < data.len() {
+        let item = try { csv.parse_record(data, offset, opts, line, mut record)? } catch {
+            csv.Error.UnclosedQuote { line, offset } => return problem(1, offset, line),
+            csv.Error.BareQuote { line, offset } => return problem(2, offset, line),
+            csv.Error.TrailingAfterQuote { line, offset } => return problem(3, offset, line),
+            csv.Error.TooManyFields { line, offset } => return problem(4, offset, line),
+            csv.Error.FieldTooLarge { line, offset } => return problem(5, offset, line),
+        }
+        if item is .Some(r) {
+            // Charge at least one cell even for a completely blank line.
+            cells += if r.fields == 0 { 1 } else { r.fields }
+            if cells > 250000 { return problem(6, offset + 1, line) }
+            for i in 0..r.fields {
+                Host.cell(record.field(i))
+            }
+            Host.row(line.to_u32(), (offset + 1).to_u32())
+            offset = r.next
+            line = r.line
+        } else {
+            break
+        }
+    }
+    0
+}

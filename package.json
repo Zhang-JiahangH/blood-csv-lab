@@ -1,0 +1,16 @@
+{
+  "name": "blood-csv-lab",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "license": "MIT",
+  "description": "Convert CSV or TSV into JSON, JSON Lines and TypeScript with Blood and WebAssembly.",
+  "engines": {"node": ">=20.19.0"},
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test test.mjs",
+    "test:browser": "node browser-test.mjs",
+    "build:wasm": "blood build sheet.convert -o sheet.wasm --emit cdylib --target wasm32-unknown-unknown --opt z --lto full"
+  },
+  "devDependencies": {"playwright-core": "1.62.1"}
+}

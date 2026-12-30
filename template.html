@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-__HASH__' 'wasm-unsafe-eval'; worker-src blob:; connect-src 'none'; style-src 'unsafe-inline'; img-src data:; form-action 'none'; base-uri 'none'">
+<meta name="description" content="Convert CSV and TSV to JSON, JSON Lines or TypeScript in your browser. Select and rename columns, keep leading zeros and find errors. No uploads.">
+<title>CSV to JSON · Blood CSV Lab</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23007860'/%3E%3Cpath d='M7 8h18v16H7zM7 13h18M7 18h18M13 8v16' fill='none' stroke='white' stroke-width='1.6'/%3E%3C/svg%3E">
+<style>/* STYLES */</style>
+</head>
+<body>
+<header>
+  <div class="logo"><svg width="31" height="31" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#06755f"/><path d="M7 8h18v16H7zM7 13h18M7 18h18M13 8v16" fill="none" stroke="white" stroke-width="1.7"/></svg>Blood CSV Lab</div>
+  <div class="links">
+    <span class="privacy"><svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="4" y="8" width="12" height="10" rx="2"/><path d="M6.5 8V6A3.5 3.5 0 0113.5 6V8M10 12v2"/></svg> <span data-t="private">No uploads</span></span>
+    <a href="https://github.com/Zhang-JiahangH/blood-csv-lab" rel="noreferrer">GitHub ↗</a>
+    <button id="lang" lang="zh-CN">中文</button>
+  </div>
+</header>
+<main>
+  <div class="intro">
+    <div><h1>CSV <span>→</span> <span id="headline">JSON</span></h1>
+    <p data-t="subtitle">Paste a spreadsheet or drop a file. Keep IDs, dates and leading zeros as text.</p></div>
+    <div class="buttons">
+      <button class="btn" id="example" data-t="example">Load example</button>
+      <button class="btn primary" id="open"><svg viewBox="0 0 20 20" stroke="currentColor" stroke-width="1.65" fill="none" width="17" height="17" aria-hidden="true"><path d="M2 6v10h16V6H9L7 3H2v3z"/></svg><span data-t="open">Open file</span></button>
+      <input hidden type="file" id="file" accept=".csv,.tsv,.txt,.psv,text/csv,text/tab-separated-values,text/plain">
+    </div>
+  </div>
+  <noscript>This tool requires JavaScript and WebAssembly.</noscript>
+  <div id="error" hidden role="alert"><span></span><button id="jump" data-t="jump">Show me</button></div>
+  <div class="panels">
+    <section id="source">
+      <div class="head">
+        <div class="sourceName"><span class="square">A</span><strong id="filename" dir="auto"></strong></div>
+        <button id="clear" class="link" data-t="clear">Clear</button>
+      </div>
+      <div class="code inputbox">
+        <textarea id="input" spellcheck="false" autocorrect="off" autocapitalize="off" autocomplete="off" placeholder="Paste CSV, TSV or a spreadsheet here" aria-label="Input table" wrap="off"></textarea>
+      </div>
+      <div class="row options">
+        <label><span data-t="sep">Delimiter</span>
+          <select id="sep">
+            <option value="" data-t="auto">Auto</option>
+            <option value="," data-t="comma">Comma</option>
+            <option value="tab" data-t="tab">Tab</option>
+            <option value=";" data-t="semi">Semicolon</option>
+            <option value="|" data-t="pipe">Pipe</option>
+          </select>
+        </label>
+        <label><input id="header" type="checkbox" checked><span data-t="header">First row as header</span></label>
+      </div>
+      <div class="meta" id="stats"></div>
+    </section>
+    <section id="target">
+      <div class="head">
+        <div class="tabs" role="group" aria-label="Output format">
+          <button data-format="json" id="json" aria-pressed="true">JSON</button>
+          <button data-format="jsonl" id="jsonl" aria-pressed="false">JSONL</button>
+          <button data-format="ts" id="ts" aria-pressed="false">TypeScript</button>
+        </div>
+        <span class="square">B</span>
+      </div>
+      <div class="code resultbox">
+        <pre id="output" tabindex="0" aria-label="Converted output"></pre>
+      </div>
+      <div class="row outputActions">
+        <span id="resultKind"></span>
+        <div class="buttons">
+          <button class="btn" id="copy" disabled data-t="copy">Copy</button>
+          <button class="btn primary" id="save" disabled><svg viewBox="0 0 20 20" stroke="currentColor" stroke-width="1.7" fill="none" width="16" height="16" aria-hidden="true"><path d="M10 2v11m-4-4 4 4 4-4M3 13v4h14v-4"/></svg><span data-t="download">Download</span></button>
+        </div>
+      </div>
+      <div class="meta" id="summary" aria-live="polite"></div>
+    </section>
+  </div>
+  <details id="fields" open hidden>
+    <summary><strong data-t="fields">Output columns</strong> <span id="count"></span><span id="quality"></span></summary>
+    <div id="columnTools">
+      <span data-t="select">Uncheck a column to omit it, or edit its output name.</span>
+      <div class="buttons"><input type="search" id="filter" autocomplete="off" placeholder="Find column" aria-label="Find column" hidden><button id="all" data-t="all">All</button><button id="none" data-t="none">None</button><button id="reset" data-t="reset">Reset</button></div>
+    </div>
+    <div class="fieldlist">
+      <div class="labels field"><span data-t="original">Source name</span><span data-t="rename">Output name</span><span data-t="blanks">Empty cells</span><span data-t="zeros">Leading zeros</span></div>
+      <div id="columns"></div>
+    </div>
+  </details>
+  <details class="guide"><summary data-t="limits">How files are handled</summary><div id="help"></div></details>
+</main>
+<footer>
+  <span data-t="built">Blood 0.0.28 · WebAssembly · MIT</span>
+  <div class="links"><a href="https://zhang-jiahangh.github.io/blood-web-devtools/" data-t="inspector" rel="noreferrer">Wasm inspector ↗</a>
+    <a href="https://github.com/Zhang-JiahangH/blood-csv-lab/releases/latest/download/blood-csv.html" data-t="offline" rel="noreferrer">Download offline HTML ↓</a>
+  </div>
+</footer>
+<script>/* SCRIPT */</script>
+</body>
+</html>

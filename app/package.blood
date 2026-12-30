@@ -1,0 +1,11 @@
+Package {
+    name: "sheet"
+    src: "."
+    entry: "sheet.convert"
+    caps: []
+    ffi: Ffi {
+        symbols: ["convert", "receive_cell", "receive_row"]
+        common: Link { ld_flags: ["--allow-undefined"] }
+    }
+    deps: [Dep { name: "csv" }]
+}

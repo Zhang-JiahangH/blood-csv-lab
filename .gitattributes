@@ -1,0 +1,10 @@
+* text=auto
+*.js text eol=lf
+*.mjs text eol=lf
+*.html text eol=lf
+*.blood text eol=lf
+*.wasm binary
+*.png binary
+csv/** linguist-vendored
+blood-csv.html linguist-generated
+blood-csv.mjs linguist-generated
